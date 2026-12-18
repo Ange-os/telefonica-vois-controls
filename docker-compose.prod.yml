@@ -1,0 +1,68 @@
+# Producción en VPS (CloudPanel reverse proxy → 127.0.0.1:5173)
+# Uso: docker compose -f docker-compose.prod.yml up -d
+
+name: telefonica
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-coop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cooperativa}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coop} -d ${POSTGRES_DB:-cooperativa}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Sin ports: solo red interna Docker
+
+  backend:
+    image: ghcr.io/ange-os/telefonica-backend:${IMAGE_TAG:-latest}
+    build:
+      context: ./backend
+      target: prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-coop}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cooperativa}}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://telefonica.xia.ar}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    # Sin ports: CloudPanel no habla con 8000
+
+  frontend:
+    image: ghcr.io/ange-os/telefonica-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      target: prod
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:

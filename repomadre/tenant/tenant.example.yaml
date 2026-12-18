@@ -1,0 +1,117 @@
+# Plantilla de configuración del cliente
+# Uso:
+#   cp tenant/tenant.example.yaml tenant/tenant.yaml
+# Completar con la entrevista de docs/ADAPTAR.md
+# No commitear secretos ni datos sensibles de producción.
+
+org:
+  name: "Mi organización"
+  slug: "mi-org"
+  tagline: ""
+  locale: "es-AR"
+
+branding:
+  logo: "/assets/logo-placeholder.png"
+  bot: "/assets/bot-placeholder.png"
+  favicon: "/assets/favicon.ico"
+  colors:
+    bg_deep: "#1a1a2e"
+    bg_mid: "#16213e"
+    accent: "#e94560"
+    brand_green: "#2e9b4f"
+    ink: "#0f0f1a"
+    bg_page: "#f4f6f8"
+  fonts:
+    body: "Manrope"
+    display: "Outfit"
+
+contact:
+  phone: ""
+  whatsapp: ""
+  whatsapp_alt: ""
+  email: ""
+  address: ""
+  hours: ""
+  social:
+    instagram: ""
+    facebook: ""
+
+features:
+  auth: true
+  billing: false
+  claims: false
+  merchants: false
+  news: true
+  tourism: false
+  streaming: false
+  packs_internet: false
+  institutional_block: true
+
+pages:
+  home:
+    enabled: true
+    sections:
+      carousel: false
+      services_grid: false
+      news: true
+      institutional: true
+      location: false
+      benefits_banner: false
+
+# Lista vacía en la madre. Se completa en la adaptación.
+services: []
+# Ejemplo de ítem (comentado):
+# - id: atencion
+#   label: "Atención"
+#   blurb: "Consultas y trámites."
+#   prompt: "Quiero información de atención"
+#   vista: "servicio"
+#   image: "/assets/servicios/default.png"
+#   enabled: true
+
+home:
+  carousel: []
+  # - id: s1
+  #   alt: "Descripción accesible"
+  #   image: "/assets/carousel/slide-1.png"
+  #   cta_action: "open-chat"   # open-chat | scroll-packs | none
+
+  institutional:
+    description: ""
+    mission: ""
+    vision: ""
+    values: []
+
+  location:
+    title: ""
+    lead: ""
+    map_embed_url: ""
+
+  packs_internet: []
+
+agent:
+  tone: "cercano, concreto, breve"
+  greeting: "¡Hola! Soy el asistente de {org.name}. ¿En qué te ayudo?"
+  # Solo datos factuales del negocio. Las reglas de tools viven en el motor.
+  context: |
+    Completar en la adaptación: horarios, teléfonos, cómo registrarse,
+    planes o servicios relevantes. No inventar.
+
+admin:
+  sections:
+    news: true
+    claims: false
+    merchants: false
+
+database:
+  # Referencia; el valor real va en .env (DATABASE_URL / POSTGRES_DB)
+  name: "app_demo"
+
+seed:
+  create_demo_users: true
+  demo_admin_email: "admin@example.com"
+  demo_admin_password: "Admin123!"
+  demo_user_email: "usuario@example.com"
+  demo_user_password: "Usuario123!"
+  seed_news: false
+  seed_merchants: false

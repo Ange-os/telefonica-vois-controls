@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-coop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coop_demo}
+      POSTGRES_DB: ${POSTGRES_DB:-cooperativa}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coop} -d ${POSTGRES_DB:-cooperativa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://coop:coop_demo@db:5432/cooperativa}
+      UPLOAD_DIR: /data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/app:/app/app
+      - uploads:/data/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: ""
+      VITE_PROXY_TARGET: http://backend:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/vite.config.js:/app/vite.config.js
+
+  smoke:
+    build:
+      context: ./backend
+      target: dev
+    profiles: ["smoke"]
+    env_file:
+      - .env
+    environment:
+      SMOKE_BASE_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_started
+    entrypoint: ["python", "scripts/smoke_test.py"]
+    restart: "no"
+
+volumes:
+  pgdata:
+  uploads:

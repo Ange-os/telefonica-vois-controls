@@ -1,0 +1,13 @@
+# Copiar como .gitignore en el repo madre (o fusionar)
+
+.env
+tenant/tenant.yaml
+tenant/BRIEFING.md
+**/__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+uploads/
+*.log
+.DS_Store

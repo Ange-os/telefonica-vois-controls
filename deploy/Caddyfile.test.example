@@ -1,0 +1,19 @@
+# HTTPS automático (Let's Encrypt) + clave de acceso para el entorno de pruebas.
+# Copiar a deploy/Caddyfile.test y reemplazar HASH_AQUI (está en .gitignore).
+# Generar el hash:
+#   docker run --rm caddy:2-alpine caddy hash-password --plaintext 'LA-CLAVE-QUE-ELIJAS'
+{$SITE_DOMAIN} {
+	encode gzip
+	header X-Robots-Tag "noindex, nofollow"
+
+	basic_auth {
+		pruebas HASH_AQUI
+	}
+
+	# Audios de voz: ~1,4 MB como máximo; margen amplio
+	request_body {
+		max_size 10MB
+	}
+
+	reverse_proxy frontend:5173
+}
