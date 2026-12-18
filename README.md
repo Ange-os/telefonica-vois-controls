@@ -31,7 +31,7 @@ CloudPanel hace reverse proxy + SSL hacia `127.0.0.1:5173`. En el VPS no uses el
 
 ```bash
 git clone git@github.com:Ange-os/telefonica-vois-controls.git
-cd Telefonica
+cd telefonica-vois-controls
 cp .env.example .env
 # Editar .env: POSTGRES_PASSWORD, JWT_SECRET, DEEPSEEK_API_KEY
 # CORS_ORIGINS=https://telefonica.xia.ar

@@ -262,6 +262,40 @@ El servidor ya tiene HTTPS (CloudPanel), así que **la voz funciona sin cambios 
    (el nginx del contenedor ya acepta 6 MB en `/agente/voz` y 10 MB en el resto).
 4. **Base de datos: no hace falta migrar a mano.** Al arrancar, el backend crea `chat_mensajes` y `agente_eventos` (`ensure_schema()`), también en el volumen Postgres existente. No borres el volumen `pgdata`.
 
+### 1b. VPS nuevo + secretos de GitHub (una sola vez)
+
+Repo: `https://github.com/Ange-os/telefonica-vois-controls`. Como es un repo y un VPS nuevos, hay que cargar a mano lo que el otro tenía.
+
+**En el VPS** (Ubuntu/Debian, como root o usuario con sudo):
+
+```bash
+curl -fsSL https://get.docker.com | sh                     # Docker + compose
+mkdir -p /opt/telefonica && cd /opt/telefonica
+git clone https://github.com/Ange-os/telefonica-vois-controls.git .   # repo privado: usar un deploy key o token
+cp .env.example .env && nano .env                          # valores de la sección 1, punto 2
+# Clave SSH solo para el CI (sin passphrase):
+ssh-keygen -t ed25519 -f ~/.ssh/ci_deploy -N "" -C "ci-telefonica"
+cat ~/.ssh/ci_deploy.pub >> ~/.ssh/authorized_keys
+cat ~/.ssh/ci_deploy                                       # esto va en VPS_SSH_KEY
+```
+
+Si el repo es privado, `git pull` en el VPS necesita credenciales: agregá una *deploy key* de solo lectura (GitHub → Settings → Deploy keys) o clonalo por HTTPS con un token.
+
+**En GitHub** → repo → *Settings → Secrets and variables → Actions → New repository secret*:
+
+| Secreto | Valor |
+|---|---|
+| `VPS_HOST` | IP o dominio del VPS |
+| `VPS_USER` | usuario SSH (ej. `root`) |
+| `VPS_SSH_KEY` | contenido completo de la clave privada `ci_deploy` (con las líneas `BEGIN/END`) |
+| `DEPLOY_PATH` | `/opt/telefonica` |
+
+Con la CLI de GitHub (`gh auth login` primero): `gh secret set VPS_HOST -R Ange-os/telefonica-vois-controls`, y lo mismo con los otros tres (`gh secret set VPS_SSH_KEY < ~/.ssh/ci_deploy`).
+
+Las claves de la app (`DEEPSEEK_API_KEY`, `JWT_SECRET`, `POSTGRES_PASSWORD`, etc.) **no van a GitHub**: viven en el `.env` del VPS, que el CI nunca toca.
+
+Además, en *Settings → Actions → General → Workflow permissions* dejá "Read and write permissions" (el CI publica las imágenes en GHCR con `GITHUB_TOKEN`). Si las imágenes en GHCR quedan privadas, el login del job ya las baja con ese mismo token.
+
 ### 2. Desplegar
 
 **Automático (CI/CD):** un push a `main` construye las imágenes, las publica en GHCR y el VPS hace `pull` + `up`.
