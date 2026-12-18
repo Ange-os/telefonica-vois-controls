@@ -30,7 +30,7 @@ docker compose --profile smoke run --rm smoke
 CloudPanel hace reverse proxy + SSL hacia `127.0.0.1:5173`. En el VPS no uses el compose de desarrollo.
 
 ```bash
-git clone git@github.com:Ange-os/Telefonica.git
+git clone git@github.com:Ange-os/telefonica-vois-controls.git
 cd Telefonica
 cp .env.example .env
 # Editar .env: POSTGRES_PASSWORD, JWT_SECRET, DEEPSEEK_API_KEY
